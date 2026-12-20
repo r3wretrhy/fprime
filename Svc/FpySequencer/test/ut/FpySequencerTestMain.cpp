@@ -88,6 +88,43 @@ TEST_F(FpySequencerTester, waitAbs_invalidUSeconds) {
     ASSERT_EQ(err, DirectiveError::INVALID_ARG);
 }
 
+TEST_F(FpySequencerTester, waitAbs_invalidTimeBase) {
+    REQUIREMENT("FPY-SEQ-008");
+    REQUIREMENT("FPY-SEQ-021");
+    FpySequencer_WaitAbsDirective directive{};
+
+    // 16 is outside TimeBase. 4 sits between TB_SC_TIME and the don't-care
+    // sentinel; 65534 sits just below TB_DONT_CARE.
+    const FwTimeBaseStoreType invalidBases[] = {16, 4, 65534};
+    for (FwSizeType i = 0; i < static_cast<FwSizeType>(FW_NUM_ARRAY_ELEMENTS(invalidBases)); i++) {
+        tester_push<FwTimeBaseStoreType>(invalidBases[i]);
+        tester_push<U8>(0);
+        tester_push<U32>(5);
+        tester_push<U32>(123);
+        DirectiveError err = DirectiveError::NO_ERROR;
+        Signal result = tester_waitAbs_directiveHandler(directive, err);
+        ASSERT_EQ(result, Signal::stmtResponse_failure);
+        ASSERT_EQ(err, DirectiveError::INVALID_ARG);
+        ASSERT_EQ(tester_get_m_runtime_ptr()->wakeupTime, Fw::Time());
+    }
+}
+
+TEST_F(FpySequencerTester, waitAbs_dontCareTimeBase) {
+    REQUIREMENT("FPY-SEQ-008");
+    REQUIREMENT("FPY-SEQ-021");
+    FpySequencer_WaitAbsDirective directive{};
+
+    tester_push<FwTimeBaseStoreType>(static_cast<FwTimeBaseStoreType>(TimeBase::TB_DONT_CARE));
+    tester_push<U8>(1);
+    tester_push<U32>(5);
+    tester_push<U32>(123);
+    DirectiveError err = DirectiveError::NO_ERROR;
+    Signal result = tester_waitAbs_directiveHandler(directive, err);
+    ASSERT_EQ(result, Signal::stmtResponse_beginSleep);
+    ASSERT_EQ(err, DirectiveError::NO_ERROR);
+    ASSERT_EQ(tester_get_m_runtime_ptr()->wakeupTime, Fw::Time(TimeBase::TB_DONT_CARE, 1, 5, 123));
+}
+
 TEST_F(FpySequencerTester, goto) {
     REQUIREMENT("FPY-SEQ-001");
     REQUIREMENT("FPY-SEQ-017");
