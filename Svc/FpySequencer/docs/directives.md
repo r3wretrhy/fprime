@@ -35,6 +35,7 @@ Sleeps until an absolute time.
 | N/A | |
 
 - If `useconds` is not less than 1000000: `INVALID_ARG`
+- If `time_base` is not a member of `TimeBase`: `INVALID_ARG`
 
 **Requirement:** FPY-SEQ-008
 
